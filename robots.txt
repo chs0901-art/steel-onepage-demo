@@ -1,0 +1,3 @@
+# 실습용 시안: 검색엔진 수집 차단
+User-agent: *
+Disallow: /
