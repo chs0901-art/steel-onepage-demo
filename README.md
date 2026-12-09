@@ -34,6 +34,13 @@ netlify deploy --prod   # 정식 주소로 배포
 ```
 (이 폴더 안에서 실행합니다.)
 
+## 날씨 위젯 (기상청 API)
+- 공공데이터포털 "기상청_단기예보 ((구)_동네예보) 조회서비스"의 초단기실황·초단기예보를 사용합니다.
+- 서비스키는 GitHub 저장소 Settings → Secrets and variables → Actions의 `KMA_SERVICE_KEY`에만 저장합니다. 코드에는 넣지 않습니다.
+- `.github/workflows/deploy.yml`이 push할 때와 매시 50분에 `scripts/fetch-weather.mjs`를 실행해 `weather.json`을 만들고 GitHub Pages에 배포합니다.
+- 키가 아직 승인 전이거나 호출에 실패하면 `weather.json`에 실패가 기록되고, 페이지에서는 위젯이 숨겨집니다. 나머지 사이트는 정상 배포됩니다.
+- Actions 탭 → Deploy site with weather → Run workflow로 바로 다시 실행할 수 있습니다.
+
 ## 참고
 - 문의 폼은 실제로 전송하지 않습니다. 실제 접수가 필요하면 Netlify Forms(`data-netlify="true"`)를 붙이고,
   `netlify.toml`의 CSP 중 `form-action 'none'`을 `form-action 'self'`로 바꿔야 합니다.

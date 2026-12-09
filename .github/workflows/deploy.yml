@@ -1,0 +1,47 @@
+# 날씨 데이터를 받아 GitHub Pages로 배포
+# - main에 push할 때, 매시 50분(기상청 실황 제공 이후), 수동 실행 시 동작
+# - 서비스키는 저장소 Secrets의 KMA_SERVICE_KEY 에만 저장(코드에 넣지 않음)
+name: Deploy site with weather
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '50 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch weather (KMA)
+        env:
+          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
+        run: node scripts/fetch-weather.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

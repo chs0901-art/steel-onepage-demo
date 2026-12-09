@@ -86,6 +86,16 @@ ul { list-style: none; }
 }
 .nav a:hover, .nav a.active { color: var(--blue); }
 .nav a.active::after { width: 100%; }
+/* 헤더 날씨 위젯(기상청 API → weather.json) */
+.header .container { gap: 24px; }
+.header .logo { margin-right: auto; white-space: nowrap; }
+.weather {
+  display: none; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  background: #e6f1fb; color: var(--navy); font-size: 13px; white-space: nowrap; flex-shrink: 0;
+}
+.weather.show { display: flex; }
+.weather .w-temp { font-size: 15px; font-weight: 800; color: var(--blue); }
+.weather .w-sub { color: var(--text-sub); padding-left: 8px; border-left: 1px solid #c4d8ec; }
 .menu-toggle {
   display: none; width: 44px; height: 44px; border: 0; background: none; cursor: pointer;
   flex-direction: column; justify-content: center; align-items: center; gap: 5px;
@@ -283,11 +293,15 @@ ul { list-style: none; }
 @media (max-width: 1024px) {
   .product-grid, .news-grid { grid-template-columns: repeat(2, 1fr); }
   .nav ul { gap: 20px; }
+  .weather .w-sub, .weather .w-loc { display: none; }
 }
 @media (max-width: 768px) {
   .section { padding: 64px 0; }
   .section-title { font-size: 26px; }
   .menu-toggle { display: flex; }
+  .header .container { gap: 10px; padding: 0 16px; }
+  .header .logo { font-size: 18px; }
+  .weather { padding: 5px 10px; }
   .nav {
     position: fixed; top: var(--header-h); left: 0; right: 0; background: #fff;
     border-bottom: 1px solid var(--line); max-height: 0; overflow: hidden; transition: max-height .3s ease;
@@ -323,6 +337,8 @@ ul { list-style: none; }
 <header class="header">
   <div class="container">
     <a href="#hero" class="logo" aria-label="HYUNDAI STEEL 홈으로">HYUNDAI <span>STEEL</span></a>
+    <!-- 날씨 위젯: weather.json을 읽어 표시, 데이터가 없으면 숨김 -->
+    <div class="weather" id="weather" role="status" aria-live="polite"></div>
     <button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav">
       <span></span><span></span><span></span>
     </button>
@@ -909,6 +925,30 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMenu(); });
 
 updateActiveMenu();
+
+/* =========================================================
+   날씨 위젯: 기상청 초단기실황(공공데이터포털)
+   - 키는 GitHub Actions에서만 사용, 페이지는 결과 파일(weather.json)만 읽음
+   - 파일이 없거나(로컬 실행 등) 실패 기록이면 위젯을 숨김
+   ========================================================= */
+function renderWeather(w) {
+  const box = document.getElementById('weather');
+  if (!w || !w.ok) { box.classList.remove('show'); return; }
+  const t = w.observedAt || '';
+  const time = t.length >= 12 ? `${t.slice(4, 6)}.${t.slice(6, 8)} ${t.slice(8, 10)}:${t.slice(10, 12)}` : '';
+  box.innerHTML = `
+    <span class="w-loc">${w.location}</span>
+    <span class="w-temp">${w.temp.toFixed(1)}°C</span>
+    <span>${w.condition}</span>
+    <span class="w-sub">습도 ${w.humidity}% · 바람 ${w.wind}m/s</span>`;
+  box.setAttribute('aria-label', `${w.location} 현재 날씨: ${w.temp}도, ${w.condition}, 습도 ${w.humidity}퍼센트 (기상청 ${time} 관측)`);
+  box.title = `기상청 초단기실황 · ${time} 관측`;
+  box.classList.add('show');
+}
+fetch('weather.json', { cache: 'no-store' })
+  .then(res => (res.ok ? res.json() : null))
+  .then(renderWeather)
+  .catch(() => renderWeather(null));
 </script>
 </body>
 </html>
